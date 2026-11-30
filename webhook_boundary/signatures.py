@@ -7,6 +7,8 @@ import hmac
 import re
 import time
 
+_MAX_SIGNATURE_HEADER_CHARACTERS = 8192
+
 
 class SignatureError(ValueError):
     pass
@@ -50,14 +52,19 @@ def verify_signature(
         raise ValueError("provide at least one non-empty bytes secret")
 
     fields = [signature_headers] if isinstance(signature_headers, str) else list(signature_headers)
-    if not fields or any(not isinstance(field, str) for field in fields):
+    if not fields:
         raise MalformedSignature("signature header is missing or invalid")
+    total_length = 0
+    for field in fields:
+        if not isinstance(field, str):
+            raise MalformedSignature("signature header is missing or invalid")
+        total_length += len(field)
+        if total_length > _MAX_SIGNATURE_HEADER_CHARACTERS:
+            raise MalformedSignature("signature headers are too large")
 
     timestamps: list[int] = []
     signatures: list[str] = []
     for field in fields:
-        if len(field) > 8192:
-            raise MalformedSignature("signature header is too large")
         for item in field.split(","):
             name, separator, value = item.strip().partition("=")
             if not separator:

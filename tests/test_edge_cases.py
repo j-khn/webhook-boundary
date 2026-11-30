@@ -31,6 +31,14 @@ class WebhookSignatureTests(unittest.TestCase):
         result = verify_signature(body, [timestamp, signature], [b"secret"], now=1000)
         self.assertEqual(result.timestamp, 1000)
 
+    def test_total_repeated_header_size_is_bounded(self):
+        header = sign_for_example(b"secret", b"payload", 1000)
+        timestamp, signature = header.split(",")
+        with self.assertRaises(MalformedSignature):
+            verify_signature(
+                b"payload", [timestamp, *([signature] * 128)], [b"secret"], now=1000,
+            )
+
     def test_duplicate_timestamps_are_rejected(self):
         body = b"payload"
         header = sign_for_example(b"secret", body, 1000)
