@@ -55,10 +55,10 @@ def verify_signature(
     if not fields:
         raise MalformedSignature("signature header is missing or invalid")
     total_length = 0
-    for field in fields:
+    for index, field in enumerate(fields):
         if not isinstance(field, str):
             raise MalformedSignature("signature header is missing or invalid")
-        total_length += len(field)
+        total_length += len(field) + (index > 0)
         if total_length > _MAX_SIGNATURE_HEADER_CHARACTERS:
             raise MalformedSignature("signature headers are too large")
 
